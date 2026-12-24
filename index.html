@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8" /> 
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,11 +21,12 @@
   <!-- Top Navigation -->
   <header class="bg-slate-900 text-white px-2 sm:px-4 py-2 flex items-center justify-between shrink-0 shadow gap-2">
     <div class="flex items-center gap-1.5 min-w-0">
-      <span class="text-base sm:text-lg font-bold tracking-wide text-amber-400">POS OMAI By Parapat</span>
+      <span class="text-base sm:text-lg font-bold tracking-wide text-amber-400">OMAI</span>
       <span id="shop-status-badge" class="hidden md:inline text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 truncate">...</span>
     </div>
     <nav class="flex gap-1 text-[11px] sm:text-sm shrink-0 overflow-x-auto no-scrollbar">
       <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-900 font-semibold">ขาย</button>
+      <button onclick="switchTab('bills')" id="nav-bills" class="nav-btn px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-slate-800">บิล</button>
       <button onclick="switchTab('kitchen')" id="nav-kitchen" class="nav-btn px-2 sm:px-2.5 py-1.5 rounded-lg hover:bg-slate-800 relative">
         ครัว <span id="badge-kitchen" class="hidden ml-0.5 bg-red-500 text-white text-[10px] px-1.5 rounded-full">0</span>
       </button>
@@ -81,11 +82,26 @@
     </aside>
   </main>
 
-  <!-- TAB 2: KITCHEN (KDS) -->
+  <!-- TAB 2: BILLS (บันทึก & แก้ไขบิลย้อนหลัง) -->
+  <main id="tab-bills" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-5xl w-full mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div>
+        <h2 class="text-xl font-bold">ประวัติบิล & บันทึกย้อนหลัง</h2>
+        <p class="text-xs text-slate-500">เพิ่มบิลย้อนหลัง หรือแก้ไขรายการ/เวลา/ช่องทางจ่ายในบิลเดิม</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="bills-date" type="date" onchange="fetchBills()" class="bg-white border rounded-xl px-3 py-1.5 text-base">
+        <button onclick="openBillModal(null)" class="bg-amber-500 text-slate-900 font-semibold px-3.5 py-2 rounded-xl text-sm shadow active:scale-95">+ บันทึกบิลย้อนหลัง</button>
+      </div>
+    </div>
+    <div id="bills-list" class="space-y-3 overflow-y-auto pb-6"></div>
+  </main>
+
+  <!-- TAB 3: KITCHEN (KDS) -->
   <main id="tab-kitchen" class="hidden flex-1 flex-col overflow-hidden p-4">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <div>
-        <h2 class="text-xl font-bold">หน้าจอห้องครัว</h2>
+        <h2 class="text-xl font-bold">หน้าจอห้องครัว (KDS)</h2>
         <p class="text-xs text-slate-500">อัปเดตอัตโนมัติทุก 7 วินาที • ออเดอร์ใหม่จะมีเสียงเตือน</p>
       </div>
       <div class="flex gap-2">
@@ -96,7 +112,7 @@
     <div id="kitchen-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 overflow-y-auto pb-6"></div>
   </main>
 
-  <!-- TAB 3: MENU MANAGER -->
+  <!-- TAB 4: MENU MANAGER -->
   <main id="tab-menu" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-5xl w-full mx-auto">
     <div class="flex items-center justify-between gap-2 mb-4">
       <div>
@@ -108,7 +124,7 @@
     <div id="menu-manager-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pb-6"></div>
   </main>
 
-  <!-- TAB 4: STOCK -->
+  <!-- TAB 5: STOCK -->
   <main id="tab-stock" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-4xl w-full mx-auto">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <div>
@@ -123,9 +139,8 @@
     <div id="stock-list" class="bg-white rounded-2xl shadow divide-y overflow-y-auto"></div>
   </main>
 
-  <!-- TAB 5: FINANCE (รายรับ-รายจ่าย / ทุน-กู้ยืม / ชำระหนี้ / กระแสเงินสด) -->
+  <!-- TAB 6: FINANCE -->
   <main id="tab-finance" class="hidden flex-1 flex-col overflow-y-auto p-4 max-w-5xl w-full mx-auto space-y-4">
-    <!-- Action Buttons -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
       <button onclick="openTxModal('Income')" class="bg-emerald-600 text-white font-semibold py-3 px-3 rounded-2xl shadow-sm active:scale-95 text-sm">+ บันทึกรายรับ</button>
       <button onclick="openTxModal('Expense')" class="bg-rose-600 text-white font-semibold py-3 px-3 rounded-2xl shadow-sm active:scale-95 text-sm">- บันทึกรายจ่าย</button>
@@ -133,7 +148,6 @@
       <button onclick="openRepayModal(null)" class="bg-amber-500 text-slate-900 font-semibold py-3 px-3 rounded-2xl shadow-sm active:scale-95 text-sm">💸 จ่ายชำระหนี้</button>
     </div>
 
-    <!-- All-time Cash & Debt Balance -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div class="bg-slate-900 text-white p-4 rounded-2xl shadow flex flex-col justify-between">
         <div class="text-xs text-slate-400">เงินหมุนเวียนคงเหลือสุทธิ (สะสมทั้งหมดรวมยอดขาย POS)</div>
@@ -153,13 +167,12 @@
       </div>
     </div>
 
-    <!-- Cash Flow Period Filter & Breakdown -->
     <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="font-bold">กระแสเงินสด (Cash Flow)</h3>
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-medium">
-            <button onclick="setFinScope('day')" id="fin-sc-day" class="px-2.5 py-1 rounded-lg text-slate-600">วันนี้/วัน</button>
+            <button onclick="setFinScope('day')" id="fin-sc-day" class="px-2.5 py-1 rounded-lg text-slate-600">รายวัน</button>
             <button onclick="setFinScope('month')" id="fin-sc-month" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white">รายเดือน</button>
             <button onclick="setFinScope('all')" id="fin-sc-all" class="px-2.5 py-1 rounded-lg text-slate-600">ทั้งหมด</button>
           </div>
@@ -183,10 +196,9 @@
       </div>
     </div>
 
-    <!-- Sub Tabs: Transactions & Loans -->
     <div class="bg-white rounded-2xl shadow-sm overflow-hidden pb-2">
       <div class="flex border-b text-sm font-semibold">
-        <button onclick="setFinSubTab('tx')" id="fin-sub-tx" class="flex-1 py-3 border-b-2 border-amber-500 text-slate-900">รายการเคลื่อนไหวล่าสุด</button>
+        <button onclick="setFinSubTab('tx')" id="fin-sub-tx" class="flex-1 py-3 border-b-2 border-amber-500 text-slate-900">รายการเคลื่อนไหว (กด ✏️ แก้ไขได้)</button>
         <button onclick="setFinSubTab('loans')" id="fin-sub-loans" class="flex-1 py-3 border-b-2 border-transparent text-slate-400">รายการกู้ยืม & หนี้สิน</button>
       </div>
       <div id="fin-tx-list" class="divide-y max-h-[420px] overflow-y-auto"></div>
@@ -194,7 +206,7 @@
     </div>
   </main>
 
-  <!-- TAB 6: REPORT -->
+  <!-- TAB 7: REPORT -->
   <main id="tab-report" class="hidden flex-1 flex-col overflow-y-auto p-4 max-w-5xl w-full mx-auto space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl shadow-sm">
       <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl text-sm font-medium">
@@ -257,13 +269,91 @@
     </div>
   </main>
 
-  <!-- MODAL: Add Income / Expense -->
+  <!-- MODAL: Create/Edit Backdated Bill -->
+  <div id="modal-bill" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="modal-bill-title" class="font-bold text-lg">บันทึกบิลย้อนหลัง</h3>
+        <button onclick="closeModal('modal-bill')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <input type="hidden" id="bill-id">
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-slate-600">วันที่บิล</label>
+          <input id="bill-date" type="date" class="w-full border rounded-xl p-2 text-base mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600">เวลา</label>
+          <input id="bill-time" type="time" class="w-full border rounded-xl p-2 text-base mt-1">
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs font-medium text-slate-600">ชื่อลูกค้า / หมายเหตุบิล</label>
+        <input id="bill-customer" type="text" placeholder="ลูกค้าหน้าร้าน" class="w-full border rounded-xl p-2.5 text-base mt-1">
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="text-xs font-medium text-slate-600">สถานะบิล</label>
+          <select id="bill-status" class="w-full border rounded-xl p-2 text-base mt-1 bg-white">
+            <option value="Paid">จ่ายแล้ว</option>
+            <option value="Held">พักบิล</option>
+            <option value="Void">ยกเลิก</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600">ช่องทางจ่าย</label>
+          <select id="bill-payment" class="w-full border rounded-xl p-2 text-base mt-1 bg-white">
+            <option value="Cash">เงินสด</option>
+            <option value="PromptPay">PromptPay</option>
+            <option value="">ยังไม่ระบุ</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600">สถานะครัว</label>
+          <select id="bill-kitchen" class="w-full border rounded-xl p-2 text-base mt-1 bg-white">
+            <option value="Done">เสร็จแล้ว</option>
+            <option value="Pending">รอทำ (ขึ้นจอครัว)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Items in Bill -->
+      <div class="bg-slate-50 border rounded-2xl p-3 space-y-2.5">
+        <div class="text-sm font-bold text-slate-700">รายการอาหารในบิล</div>
+        <div class="flex gap-2">
+          <select id="bill-menu-select" class="flex-1 bg-white border rounded-xl px-2.5 py-2 text-base min-w-0"></select>
+          <button type="button" onclick="addBillItemRow()" class="shrink-0 bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold">+ เพิ่ม</button>
+        </div>
+        <div id="bill-items-list" class="space-y-2"></div>
+        <div class="flex justify-between items-center pt-2 border-t font-bold">
+          <span>ยอดรวมบิล</span>
+          <span id="bill-total" class="text-xl text-amber-600">฿0</span>
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-slate-600 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+        <input id="bill-adjust-stock" type="checkbox" checked class="w-4 h-4">
+        <span>ปรับสต๊อกวัตถุดิบตามสูตร (Recipes) ให้อัตโนมัติ</span>
+      </label>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModal('modal-bill')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm">ยกเลิก</button>
+        <button onclick="saveBill()" class="px-5 py-2 rounded-xl bg-amber-500 font-semibold text-sm">บันทึกบิล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Income / Expense -->
   <div id="modal-tx" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-4">
       <div class="flex justify-between items-center">
         <h3 id="modal-tx-title" class="font-bold text-lg">บันทึกรายรับ</h3>
         <button onclick="closeModal('modal-tx')" class="text-slate-400 text-2xl leading-none">&times;</button>
       </div>
+      <input type="hidden" id="tx-id">
       <input type="hidden" id="tx-type">
       <div class="space-y-3">
         <div>
@@ -273,7 +363,7 @@
         <div>
           <div class="flex justify-between items-center">
             <label class="text-xs font-medium text-slate-600">หมวดหมู่ / แหล่งที่มา</label>
-            <button type="button" onclick="quickAddCategory()" class="text-xs text-amber-600 font-semibold">+ เพิ่มหมวดหมู่ใหม่</button>
+            <button type="button" id="tx-add-cat-btn" onclick="quickAddCategory()" class="text-xs text-amber-600 font-semibold">+ เพิ่มหมวดหมู่ใหม่</button>
           </div>
           <select id="tx-cat" class="w-full border rounded-xl p-2.5 text-base mt-1 bg-white"></select>
         </div>
@@ -302,14 +392,15 @@
     </div>
   </div>
 
-  <!-- MODAL: Add Capital / Loan -->
+  <!-- MODAL: Add / Edit Capital or Loan -->
   <div id="modal-capital" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">เพิ่มเงินทุน / กู้ยืม</h3>
+        <h3 id="modal-cap-title" class="font-bold text-lg">เพิ่มเงินทุน / กู้ยืม</h3>
         <button onclick="closeModal('modal-capital')" class="text-slate-400 text-2xl leading-none">&times;</button>
       </div>
-      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl text-sm font-semibold">
+      <input type="hidden" id="cap-edit-id">
+      <div id="cap-mode-switch" class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl text-sm font-semibold">
         <button type="button" onclick="setCapMode('LoanIn')" id="cap-btn-loan" class="py-2 rounded-lg bg-indigo-600 text-white">กู้ยืมเงิน (มีหนี้)</button>
         <button type="button" onclick="setCapMode('Capital')" id="cap-btn-own" class="py-2 rounded-lg text-slate-600">เงินทุนส่วนตัว</button>
       </div>
@@ -348,18 +439,19 @@
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-capital')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm">ยกเลิก</button>
-        <button onclick="submitCapitalOrLoan()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white font-semibold text-sm">บันทึกเงินเข้า</button>
+        <button onclick="submitCapitalOrLoan()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white font-semibold text-sm">บันทึก</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Repay Debt -->
+  <!-- MODAL: Repay / Edit Repayment -->
   <div id="modal-repay" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">บันทึกการชำระหนี้</h3>
+        <h3 id="modal-repay-title" class="font-bold text-lg">บันทึกการชำระหนี้</h3>
         <button onclick="closeModal('modal-repay')" class="text-slate-400 text-2xl leading-none">&times;</button>
       </div>
+      <input type="hidden" id="repay-tx-id">
       <div class="space-y-3">
         <div>
           <label class="text-xs font-medium text-slate-600">เลือกก้อนหนี้ที่จะชำระ</label>
@@ -393,7 +485,7 @@
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-repay')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm">ยกเลิก</button>
-        <button onclick="submitRepay()" class="px-5 py-2 rounded-xl bg-amber-500 font-semibold text-sm">ยืนยันชำระหนี้</button>
+        <button onclick="submitRepay()" class="px-5 py-2 rounded-xl bg-amber-500 font-semibold text-sm">บันทึกชำระหนี้</button>
       </div>
     </div>
   </div>
@@ -609,6 +701,8 @@
     let recipesList = [];
     let heldOrders = [];
     let kitchenOrders = [];
+    let billsList = [];
+    let billItems = [];
     let cart = [];
     let activeCategory = "ทั้งหมด";
     let reportPeriod = "daily";
@@ -620,7 +714,6 @@
     let currentMenuRecipes = [];
     let addIngToCurrentMenu = false;
 
-    // Finance State
     let finScope = "month";
     let finSubTab = "tx";
     let finCategories = [];
@@ -634,6 +727,7 @@
       const today = new Date().toLocaleDateString("en-CA");
       document.getElementById("report-date").value = today;
       document.getElementById("report-month").value = today.slice(0, 7);
+      document.getElementById("bills-date").value = today;
       document.getElementById("fin-date").value = today;
       document.getElementById("fin-month").value = today.slice(0, 7);
       renderEmojiQuickList();
@@ -708,7 +802,7 @@
     }
 
     function switchTab(tab) {
-      ["pos", "kitchen", "menu", "stock", "finance", "report"].forEach(t => {
+      ["pos", "bills", "kitchen", "menu", "stock", "finance", "report"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
         document.getElementById(`tab-${t}`).classList.toggle("flex", t === tab);
         const btn = document.getElementById(`nav-${t}`);
@@ -723,11 +817,179 @@
         clearInterval(kitchenInterval);
         kitchenInterval = null;
       }
+      if (tab === "bills") fetchBills();
       if (tab === "finance") fetchFinance();
       if (tab === "report") fetchReport();
     }
 
-    // ======= FINANCE FUNCTIONS =======
+    // ======= BILLS (บันทึก & แก้ไขบิลย้อนหลัง) =======
+    async function fetchBills() {
+      if (!API_URL) return;
+      const date = document.getElementById("bills-date").value;
+      showLoader(true, "กำลังโหลดบิล...");
+      try {
+        const res = await apiGet({ action: "getOrdersByDate", date });
+        if (res.ok) {
+          billsList = res.orders || [];
+          renderBills();
+        } else alert("Error: " + res.error);
+      } finally { showLoader(false); }
+    }
+
+    function renderBills() {
+      const box = document.getElementById("bills-list");
+      const statusBadge = {
+        Paid: ["จ่ายแล้ว", "bg-emerald-100 text-emerald-700"],
+        Held: ["พักบิล", "bg-indigo-100 text-indigo-700"],
+        Void: ["ยกเลิกแล้ว", "bg-red-100 text-red-600"]
+      };
+      box.innerHTML = billsList.length === 0
+        ? `<div class="bg-white rounded-2xl p-10 text-center text-slate-400">ไม่มีบิลขายในวันที่เลือก (กดปุ่ม "+ บันทึกบิลย้อนหลัง" ด้านบนได้)</div>`
+        : billsList.map(o => {
+          const [sText, sCls] = statusBadge[o.status] || [o.status, "bg-slate-100"];
+          const timeStr = String(o.created_at).slice(11, 16);
+          const payText = o.payment_method === "Cash" ? "💵 เงินสด" : (o.payment_method === "PromptPay" ? "🏦 QR/โอน" : "-");
+          return `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border ${o.status === 'Void' ? 'opacity-65 border-red-100' : 'border-slate-100'} space-y-2">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-amber-600 text-lg">${o.queue_no}</span>
+                  <span class="font-semibold">${o.customer_name}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${sCls}">${sText}</span>
+                </div>
+                <div class="text-right">
+                  <span class="font-bold text-lg">฿${Number(o.total).toLocaleString()}</span>
+                  <div class="text-xs text-slate-400">${timeStr} น. • ${payText}</div>
+                </div>
+              </div>
+              <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+                ${(o.items || []).map(i => `${i.menu_name} x${i.qty} (฿${i.price})${i.note ? ` [${i.note}]` : ''}`).join(" • ") || "ไม่มีรายการ"}
+              </div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button onclick="openBillModal('${o.order_id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">✏️ แก้ไขบิล</button>
+                ${o.status !== 'Void' ? `<button onclick="voidBillFromHistory('${o.order_id}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold">ยกเลิกบิล</button>` : ''}
+              </div>
+            </div>`;
+        }).join("");
+    }
+
+    function openBillModal(orderId) {
+      document.getElementById("bill-menu-select").innerHTML =
+        `<option value="">-- เลือกเมนูเพื่อเพิ่มในบิล --</option>` +
+        menuList.map(m => `<option value="${m.menu_id}">${m.name} (฿${m.price})</option>`).join("");
+
+      if (orderId) {
+        const o = billsList.find(x => x.order_id === orderId);
+        if (!o) return;
+        document.getElementById("modal-bill-title").innerText = `แก้ไขบิล ${o.queue_no}`;
+        document.getElementById("bill-id").value = o.order_id;
+        document.getElementById("bill-date").value = String(o.created_at).slice(0, 10);
+        document.getElementById("bill-time").value = String(o.created_at).slice(11, 16) || "12:00";
+        document.getElementById("bill-customer").value = o.customer_name || "";
+        document.getElementById("bill-status").value = o.status || "Paid";
+        document.getElementById("bill-payment").value = o.payment_method || "";
+        document.getElementById("bill-kitchen").value = o.kitchen_status || "Done";
+        billItems = (o.items || []).map(it => ({
+          menu_id: it.menu_id, name: it.menu_name, price: Number(it.price) || 0, qty: Number(it.qty) || 1, note: it.note || ""
+        }));
+      } else {
+        const chosenDate = document.getElementById("bills-date").value || new Date().toLocaleDateString("en-CA");
+        document.getElementById("modal-bill-title").innerText = "บันทึกบิลย้อนหลัง";
+        document.getElementById("bill-id").value = "";
+        document.getElementById("bill-date").value = chosenDate;
+        document.getElementById("bill-time").value = "12:00";
+        document.getElementById("bill-customer").value = "ลูกค้าหน้าร้าน";
+        document.getElementById("bill-status").value = "Paid";
+        document.getElementById("bill-payment").value = "Cash";
+        document.getElementById("bill-kitchen").value = "Done";
+        billItems = [];
+      }
+      document.getElementById("bill-adjust-stock").checked = true;
+      renderBillItems();
+      document.getElementById("modal-bill").classList.remove("hidden");
+    }
+
+    function addBillItemRow() {
+      const mId = document.getElementById("bill-menu-select").value;
+      if (!mId) return;
+      const m = menuList.find(x => x.menu_id === mId);
+      if (!m) return;
+      billItems.push({ menu_id: m.menu_id, name: m.name, price: Number(m.price) || 0, qty: 1, note: "" });
+      document.getElementById("bill-menu-select").value = "";
+      renderBillItems();
+    }
+
+    function renderBillItems() {
+      const box = document.getElementById("bill-items-list");
+      let total = 0;
+      box.innerHTML = billItems.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-3">ยังไม่มีรายการอาหาร</div>`
+        : billItems.map((it, idx) => {
+          total += (Number(it.price) || 0) * (Number(it.qty) || 0);
+          return `
+            <div class="bg-white border rounded-xl p-2 space-y-1.5 text-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold truncate flex-1">${it.name}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="billItems[${idx}].qty=Math.max(1,billItems[${idx}].qty-1);renderBillItems()" class="w-7 h-7 bg-slate-100 rounded-lg font-bold">-</button>
+                  <span class="w-6 text-center font-semibold">${it.qty}</span>
+                  <button type="button" onclick="billItems[${idx}].qty++;renderBillItems()" class="w-7 h-7 bg-slate-100 rounded-lg font-bold">+</button>
+                  <button type="button" onclick="billItems.splice(${idx},1);renderBillItems()" class="text-red-500 font-bold px-1.5">&times;</button>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <input type="number" inputmode="decimal" value="${it.price}" onchange="billItems[${idx}].price=Number(this.value)||0;renderBillItems()" class="w-24 border rounded-lg px-2 py-1 text-xs" placeholder="ราคา">
+                <input type="text" value="${it.note || ''}" onchange="billItems[${idx}].note=this.value" class="flex-1 border rounded-lg px-2 py-1 text-xs" placeholder="หมายเหตุ...">
+              </div>
+            </div>`;
+        }).join("");
+      document.getElementById("bill-total").innerText = `฿${total.toLocaleString()}`;
+    }
+
+    async function saveBill() {
+      if (billItems.length === 0) return alert("กรุณาเพิ่มรายการอาหารในบิลอย่างน้อย 1 อย่าง");
+      const orderId = document.getElementById("bill-id").value;
+      const customDate = document.getElementById("bill-date").value;
+      const customTime = document.getElementById("bill-time").value || "12:00";
+      const total = billItems.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 0), 0);
+      const adjustStock = document.getElementById("bill-adjust-stock").checked;
+
+      closeModal("modal-bill");
+      showLoader(true, orderId ? "กำลังแก้ไขบิล..." : "กำลังบันทึกบิลย้อนหลัง...");
+      try {
+        const payload = {
+          action: orderId ? "updateOrder" : "createOrder",
+          order_id: orderId,
+          custom_date: customDate,
+          custom_time: customTime,
+          customer_name: document.getElementById("bill-customer").value.trim() || "ลูกค้าหน้าร้าน",
+          status: document.getElementById("bill-status").value,
+          payment_method: document.getElementById("bill-payment").value,
+          kitchen_status: document.getElementById("bill-kitchen").value,
+          total,
+          items: billItems,
+          deduct_stock: adjustStock,
+          adjust_stock: adjustStock
+        };
+        const res = await apiPost(payload);
+        if (res.ok) {
+          document.getElementById("bills-date").value = customDate;
+          await fetchBills();
+          await loadInitData();
+        } else alert("ผิดพลาด: " + res.error);
+      } finally { showLoader(false); }
+    }
+
+    async function voidBillFromHistory(orderId) {
+      if (!confirm("ยืนยันยกเลิกบิลนี้และคืนสต๊อก?")) return;
+      showLoader(true, "กำลังยกเลิกบิล...");
+      const res = await apiPost({ action: "voidOrder", order_id: orderId });
+      showLoader(false);
+      if (res.ok) { fetchBills(); loadInitData(); }
+      else alert(res.error);
+    }
+
+    // ======= FINANCE FUNCTIONS (สร้าง + แก้ไขย้อนหลัง + ลบ) =======
     function setFinScope(sc) {
       finScope = sc;
       ["day", "month", "all"].forEach(k => {
@@ -811,8 +1073,9 @@
                 </div>
                 <div class="text-xs text-slate-400 mt-0.5">${t.dateStr} • ${t.channel === 'Cash' ? '💵 เงินสด' : '🏦 บัญชี/QR'} ${t.note ? `• ${t.note}` : ''}</div>
               </div>
-              <div class="text-right shrink-0 flex items-center gap-2">
-                <span class="font-bold ${sign === '+' ? 'text-emerald-600' : 'text-rose-600'}">${sign}฿${t.amount.toLocaleString()}</span>
+              <div class="text-right shrink-0 flex items-center gap-1">
+                <span class="font-bold mr-1 ${sign === '+' ? 'text-emerald-600' : 'text-rose-600'}">${sign}฿${t.amount.toLocaleString()}</span>
+                <button onclick="editTx('${t.tx_id}')" class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg">✏️</button>
                 <button onclick="deleteTx('${t.tx_id}')" class="text-xs text-slate-400 hover:text-red-500 px-1.5 py-1">🗑️</button>
               </div>
             </div>`;
@@ -831,7 +1094,7 @@
               <div class="flex justify-between items-start gap-2">
                 <div>
                   <div class="font-bold text-base">${l.lender_name} <span class="text-xs font-normal text-slate-400">(${l.loan_id})</span></div>
-                  <div class="text-xs text-slate-500">กู้มา: ฿${l.principal_amount.toLocaleString()} • คืนต้นแล้ว: ฿${l.paid_principal.toLocaleString()} ${l.paid_interest > 0 ? `(ดอกเบี้ย ฿${l.paid_interest.toLocaleString()})` : ''}</div>
+                  <div class="text-xs text-slate-500">วันที่กู้: ${l.loan_date_str} • กู้มา: ฿${l.principal_amount.toLocaleString()} • คืนต้น: ฿${l.paid_principal.toLocaleString()} ${l.paid_interest > 0 ? `(ดอกเบี้ย ฿${l.paid_interest.toLocaleString()})` : ''}</div>
                   ${l.due_date_str ? `<div class="text-[11px] text-amber-700 mt-0.5">ครบกำหนด: ${l.due_date_str}</div>` : ''}
                 </div>
                 <div class="text-right shrink-0">
@@ -842,29 +1105,53 @@
               <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div class="h-full ${isPaid ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${pct}%"></div>
               </div>
-              <div class="flex justify-between items-center pt-1">
+              <div class="flex justify-between items-center pt-1 gap-2">
                 <span class="text-xs font-semibold ${isPaid ? 'text-emerald-600' : 'text-rose-500'}">${isPaid ? '✓ ปิดหนี้แล้ว' : `ชำระแล้ว ${pct}%`}</span>
-                ${!isPaid ? `<button onclick="openRepayModal('${l.loan_id}')" class="bg-amber-500 text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-xl">💸 จ่ายหนี้ก้อนนี้</button>` : ''}
+                <div class="flex gap-1.5">
+                  <button onclick="openEditLoanModal('${l.loan_id}')" class="bg-slate-100 text-slate-700 font-semibold text-xs px-2.5 py-1.5 rounded-xl">✏️ แก้ไข</button>
+                  ${!isPaid ? `<button onclick="openRepayModal('${l.loan_id}')" class="bg-amber-500 text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-xl">💸 จ่ายหนี้</button>` : ''}
+                </div>
               </div>
             </div>`;
         }).join("");
     }
 
-    function openTxModal(type) {
+    function editTx(txId) {
+      const tx = finTransactions.find(t => t.tx_id === txId);
+      if (!tx) return;
+      if (tx.type === "Income" || tx.type === "Expense") {
+        openTxModal(tx.type, tx);
+      } else if (tx.type === "Capital") {
+        openCapitalModal(tx);
+      } else if (tx.type === "LoanIn" && tx.ref_loan_id) {
+        openEditLoanModal(tx.ref_loan_id);
+      } else if (tx.type === "DebtPay") {
+        openRepayModal(tx.ref_loan_id, tx);
+      }
+    }
+
+    function openTxModal(type, editTxObj = null) {
       document.getElementById("tx-type").value = type;
-      document.getElementById("modal-tx-title").innerText = type === "Income" ? "บันทึกรายรับเพิ่มเติม" : "บันทึกรายจ่าย";
-      document.getElementById("tx-date").value = new Date().toLocaleDateString("en-CA");
-      document.getElementById("tx-amt").value = "";
-      document.getElementById("tx-note").value = "";
-      renderTxCatDropdown(type);
+      document.getElementById("tx-id").value = editTxObj ? editTxObj.tx_id : "";
+      document.getElementById("modal-tx-title").innerText = editTxObj
+        ? (type === "Income" ? "แก้ไขรายรับย้อนหลัง" : "แก้ไขรายจ่ายย้อนหลัง")
+        : (type === "Income" ? "บันทึกรายรับเพิ่มเติม" : "บันทึกรายจ่าย");
+      document.getElementById("tx-date").value = editTxObj ? editTxObj.dateStr : new Date().toLocaleDateString("en-CA");
+      document.getElementById("tx-amt").value = editTxObj ? editTxObj.amount : "";
+      document.getElementById("tx-channel").value = editTxObj ? editTxObj.channel : "Cash";
+      document.getElementById("tx-note").value = editTxObj ? (editTxObj.note || "") : "";
+      renderTxCatDropdown(type, editTxObj ? editTxObj.category : "");
       document.getElementById("modal-tx").classList.remove("hidden");
     }
 
-    function renderTxCatDropdown(type) {
+    function renderTxCatDropdown(type, selectedCat = "") {
       const list = finCategories.filter(c => c.type === type);
-      document.getElementById("tx-cat").innerHTML = list.length
-        ? list.map(c => `<option value="${c.name}">${c.name}</option>`).join("")
-        : `<option value="อื่นๆ">อื่นๆ</option>`;
+      let opts = list.length ? list.map(c => `<option value="${c.name}">${c.name}</option>`).join("") : `<option value="อื่นๆ">อื่นๆ</option>`;
+      if (selectedCat && !list.some(c => c.name === selectedCat)) {
+        opts = `<option value="${selectedCat}">${selectedCat}</option>` + opts;
+      }
+      document.getElementById("tx-cat").innerHTML = opts;
+      if (selectedCat) document.getElementById("tx-cat").value = selectedCat;
     }
 
     async function quickAddCategory() {
@@ -877,22 +1164,23 @@
         const res = await apiPost({ action: "saveFinanceCategory", type, name: name.trim() });
         if (res.ok) {
           finCategories = res.categories;
-          renderTxCatDropdown(type);
-          document.getElementById("tx-cat").value = name.trim();
+          renderTxCatDropdown(type, name.trim());
           renderCatManagerList();
         } else alert(res.error);
       } finally { showLoader(false); }
     }
 
     async function submitTransaction() {
+      const txId = document.getElementById("tx-id").value;
       const type = document.getElementById("tx-type").value;
       const amount = Number(document.getElementById("tx-amt").value);
       if (!amount || amount <= 0) return alert("กรุณาใส่จำนวนเงินให้ถูกต้อง");
       closeModal("modal-tx");
-      showLoader(true, "กำลังบันทึกรายการ...");
+      showLoader(true, txId ? "กำลังแก้ไขรายการ..." : "กำลังบันทึกรายการ...");
       try {
         const res = await apiPost({
-          action: "saveTransaction",
+          action: txId ? "updateTransaction" : "saveTransaction",
+          tx_id: txId,
           type,
           date: document.getElementById("tx-date").value,
           category: document.getElementById("tx-cat").value,
@@ -905,12 +1193,32 @@
       } finally { showLoader(false); }
     }
 
-    function openCapitalModal() {
-      document.getElementById("cap-date").value = new Date().toLocaleDateString("en-CA");
-      document.getElementById("cap-amt").value = "";
+    function openCapitalModal(editCapitalTx = null) {
+      document.getElementById("cap-edit-id").value = editCapitalTx ? editCapitalTx.tx_id : "";
+      document.getElementById("cap-mode-switch").classList.toggle("hidden", !!editCapitalTx);
+      document.getElementById("modal-cap-title").innerText = editCapitalTx ? "แก้ไขเงินทุนส่วนตัวย้อนหลัง" : "เพิ่มเงินทุน / กู้ยืม";
+      document.getElementById("cap-date").value = editCapitalTx ? editCapitalTx.dateStr : new Date().toLocaleDateString("en-CA");
+      document.getElementById("cap-amt").value = editCapitalTx ? editCapitalTx.amount : "";
+      document.getElementById("cap-channel").value = editCapitalTx ? editCapitalTx.channel : "Bank";
       document.getElementById("cap-lender").value = "";
       document.getElementById("cap-due").value = "";
-      document.getElementById("cap-note").value = "";
+      document.getElementById("cap-note").value = editCapitalTx ? (editCapitalTx.note || "") : "";
+      setCapMode(editCapitalTx ? "Capital" : "LoanIn");
+      document.getElementById("modal-capital").classList.remove("hidden");
+    }
+
+    function openEditLoanModal(loanId) {
+      const loan = finLoans.find(l => l.loan_id === loanId);
+      if (!loan) return;
+      document.getElementById("cap-edit-id").value = loan.loan_id;
+      document.getElementById("cap-mode-switch").classList.add("hidden");
+      document.getElementById("modal-cap-title").innerText = `แก้ไขข้อมูลกู้ยืม (${loan.loan_id})`;
+      document.getElementById("cap-date").value = loan.loan_date_str || new Date().toLocaleDateString("en-CA");
+      document.getElementById("cap-lender").value = loan.lender_name || "";
+      document.getElementById("cap-due").value = loan.due_date_str || "";
+      document.getElementById("cap-amt").value = loan.principal_amount;
+      document.getElementById("cap-channel").value = loan.channel || "Bank";
+      document.getElementById("cap-note").value = loan.note || "";
       setCapMode("LoanIn");
       document.getElementById("modal-capital").classList.remove("hidden");
     }
@@ -923,6 +1231,7 @@
     }
 
     async function submitCapitalOrLoan() {
+      const editId = document.getElementById("cap-edit-id").value;
       const amount = Number(document.getElementById("cap-amt").value);
       if (!amount || amount <= 0) return alert("กรุณาใส่จำนวนเงินให้ถูกต้อง");
       const date = document.getElementById("cap-date").value;
@@ -930,45 +1239,74 @@
       const note = document.getElementById("cap-note").value.trim();
 
       closeModal("modal-capital");
-      showLoader(true, "กำลังบันทึกเงินทุน...");
+      showLoader(true, "กำลังบันทึกข้อมูล...");
       try {
         let res;
         if (capMode === "LoanIn") {
           const lender_name = document.getElementById("cap-lender").value.trim() || "เจ้าหนี้ทั่วไป";
           const due_date = document.getElementById("cap-due").value;
-          res = await apiPost({ action: "addLoan", date, lender_name, amount, due_date, channel, note });
+          if (editId) {
+            res = await apiPost({ action: "updateLoan", loan_id: editId, date, lender_name, amount, due_date, channel, note });
+          } else {
+            res = await apiPost({ action: "addLoan", date, lender_name, amount, due_date, channel, note });
+          }
         } else {
-          res = await apiPost({ action: "saveTransaction", type: "Capital", date, category: "เงินทุนส่วนตัว", amount, channel, note });
+          if (editId) {
+            res = await apiPost({ action: "updateTransaction", tx_id: editId, type: "Capital", date, category: "เงินทุนส่วนตัว", amount, channel, note });
+          } else {
+            res = await apiPost({ action: "saveTransaction", type: "Capital", date, category: "เงินทุนส่วนตัว", amount, channel, note });
+          }
         }
         if (res.ok) fetchFinance();
         else alert(res.error);
       } finally { showLoader(false); }
     }
 
-    function openRepayModal(preselectLoanId) {
-      const activeLoans = finLoans.filter(l => l.remaining > 0);
-      if (activeLoans.length === 0) return alert("ตอนนี้ยังไม่มีหนี้ค้างชำระครับ 👍");
-      document.getElementById("rep-loan-select").innerHTML = activeLoans.map(l =>
-        `<option value="${l.loan_id}">${l.lender_name} (คงเหลือ ฿${l.remaining.toLocaleString()})</option>`
-      ).join("");
-      if (preselectLoanId) document.getElementById("rep-loan-select").value = preselectLoanId;
-      document.getElementById("repay-date").value = new Date().toLocaleDateString("en-CA");
-      document.getElementById("repay-principal").value = "";
-      document.getElementById("repay-interest").value = "0";
-      document.getElementById("repay-note").value = "";
+    function openRepayModal(preselectLoanId, editRepayTx = null) {
+      const sel = document.getElementById("rep-loan-select");
+      if (editRepayTx) {
+        const loan = finLoans.find(l => l.loan_id === editRepayTx.ref_loan_id);
+        sel.innerHTML = loan
+          ? `<option value="${loan.loan_id}">${loan.lender_name} (กู้ ฿${loan.principal_amount.toLocaleString()})</option>`
+          : `<option value="${editRepayTx.ref_loan_id}">${editRepayTx.category}</option>`;
+        sel.disabled = true;
+        document.getElementById("modal-repay-title").innerText = "แก้ไขการชำระหนี้ย้อนหลัง";
+        document.getElementById("repay-tx-id").value = editRepayTx.tx_id;
+        document.getElementById("repay-date").value = editRepayTx.dateStr;
+        document.getElementById("repay-principal").value = editRepayTx.principal_amt;
+        document.getElementById("repay-interest").value = editRepayTx.interest_amt;
+        document.getElementById("repay-channel").value = editRepayTx.channel || "Bank";
+        document.getElementById("repay-note").value = String(editRepayTx.note || "").replace(/^\(ต้น ฿[\d.]+ \+ ดอกเบี้ย ฿[\d.]+\)\s*/, "");
+      } else {
+        const activeLoans = finLoans.filter(l => l.remaining > 0);
+        if (activeLoans.length === 0) return alert("ตอนนี้ยังไม่มีหนี้ค้างชำระครับ 👍");
+        sel.disabled = false;
+        sel.innerHTML = activeLoans.map(l =>
+          `<option value="${l.loan_id}">${l.lender_name} (คงเหลือ ฿${l.remaining.toLocaleString()})</option>`
+        ).join("");
+        if (preselectLoanId) sel.value = preselectLoanId;
+        document.getElementById("modal-repay-title").innerText = "บันทึกการชำระหนี้";
+        document.getElementById("repay-tx-id").value = "";
+        document.getElementById("repay-date").value = new Date().toLocaleDateString("en-CA");
+        document.getElementById("repay-principal").value = "";
+        document.getElementById("repay-interest").value = "0";
+        document.getElementById("repay-note").value = "";
+      }
       document.getElementById("modal-repay").classList.remove("hidden");
     }
 
     async function submitRepay() {
+      const txId = document.getElementById("repay-tx-id").value;
       const loan_id = document.getElementById("rep-loan-select").value;
       const principal_amt = Number(document.getElementById("repay-principal").value) || 0;
       const interest_amt = Number(document.getElementById("repay-interest").value) || 0;
       if (principal_amt + interest_amt <= 0) return alert("กรุณาใส่ยอดเงินที่ชำระ");
       closeModal("modal-repay");
-      showLoader(true, "กำลังบันทึกการชำระหนี้...");
+      showLoader(true, txId ? "กำลังแก้ไขการชำระหนี้..." : "กำลังบันทึกการชำระหนี้...");
       try {
         const res = await apiPost({
-          action: "repayLoan",
+          action: txId ? "updateRepayLoan" : "repayLoan",
+          tx_id: txId,
           loan_id,
           date: document.getElementById("repay-date").value,
           principal_amt,
