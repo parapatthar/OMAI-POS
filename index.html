@@ -51,9 +51,12 @@
     <section class="flex-1 flex flex-col overflow-hidden p-3">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-        <button onclick="openHeldModal()" class="shrink-0 bg-indigo-600 text-white px-3 py-1.5 rounded-xl text-sm font-medium shadow active:scale-95">
-          บิลพัก (<span id="held-count">0</span>)
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="switchTab('stock')" id="pos-oversell-pill" class="text-xs px-2.5 py-1.5 rounded-xl font-medium bg-slate-200 text-slate-700 active:scale-95" title="ไปตั้งค่าที่หน้าสต๊อก">...</button>
+          <button onclick="openHeldModal()" class="shrink-0 bg-indigo-600 text-white px-3 py-1.5 rounded-xl text-sm font-medium shadow active:scale-95">
+            บิลพัก (<span id="held-count">0</span>)
+          </button>
+        </div>
       </div>
       <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 overflow-y-auto pb-4"></div>
     </section>
@@ -126,7 +129,7 @@
 
   <!-- TAB 5: STOCK -->
   <main id="tab-stock" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-4xl w-full mx-auto">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
       <div>
         <h2 class="text-xl font-bold">คลังวัตถุดิบ</h2>
         <p class="text-xs text-slate-500">สร้างวัตถุดิบไว้ก้อนเดียว แล้วนำไปผูกใช้ร่วมกันในหลายเมนูได้</p>
@@ -136,6 +139,24 @@
         <button onclick="loadInitData()" class="bg-white border px-3 py-1.5 rounded-xl text-sm">รีเฟรช</button>
       </div>
     </div>
+
+    <!-- Toggle อนุญาตขายเกินสต็อก -->
+    <div id="oversell-card" class="bg-white rounded-2xl p-3.5 mb-3 shadow-sm border flex items-center justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <div class="font-bold text-sm flex flex-wrap items-center gap-2">
+          <span>อนุญาตให้ขายเกินสต็อกที่มีอยู่</span>
+          <span id="oversell-badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold">...</span>
+        </div>
+        <p id="oversell-desc" class="text-xs text-slate-500 mt-0.5">...</p>
+      </div>
+      <button type="button" onclick="toggleAllowOversell()" id="oversell-switch-btn"
+        class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-slate-300"
+        role="switch" aria-checked="true">
+        <span id="oversell-switch-knob"
+          class="pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-0"></span>
+      </button>
+    </div>
+
     <div id="stock-list" class="bg-white rounded-2xl shadow divide-y overflow-y-auto"></div>
   </main>
 
@@ -677,6 +698,13 @@
             <input id="set-close-time" type="time" class="w-full border rounded-xl p-2 text-base mt-1">
           </div>
         </div>
+        <label class="flex items-center justify-between gap-3 bg-slate-50 border rounded-xl p-3 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-slate-700">อนุญาตขายเกินสต็อก</div>
+            <div class="text-[11px] text-slate-500">หากปิด ระบบจะห้ามขายเมนูที่วัตถุดิบไม่พอ</div>
+          </div>
+          <input id="set-allow-oversell" type="checkbox" class="w-5 h-5 accent-amber-500">
+        </label>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
@@ -688,13 +716,14 @@
 
   <script>
     // ======= ใส่ค่าเริ่มต้นตรงนี้ได้ (หรือไปกรอกใน ⚙️ บนอุปกรณ์) =======
-    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwMWbOM3-eCq-7o5S_3QMZq-bWRCu-WGCHIMub4iW9mQ-YassIJK9zWGd_4cdUQLswsJA/exec"; // <-- วางลิงก์ https://script.google.com/.../exec ที่นี่ถ้าต้องการ
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwMWbOM3-eCq-7o5S_3QMZq-bWRCu-WGCHIMub4iW9mQ-YassIJK9zWGd_4cdUQLswsJA/exec";
     const DEFAULT_PROMPTPAY = "0812345678";
 
-    let API_URL = DEFAULT_API_URL || localStorage.getItem("pos_gas_url") || "";
+    let API_URL = localStorage.getItem("pos_gas_url") || DEFAULT_API_URL || "";
     let PROMPTPAY_ID = localStorage.getItem("pos_pp_id") || DEFAULT_PROMPTPAY;
-    let shopSettings = { open_days: [1,2,3,4,5,6,0], open_time: "08:00", close_time: "18:00" };
+    let shopSettings = { open_days: [1,2,3,4,5,6,0], open_time: "08:00", close_time: "18:00", allow_oversell: true };
     let selectedOpenDays = new Set([1,2,3,4,5,6,0]);
+    let isSubmittingOrder = false;
 
     let menuList = JSON.parse(localStorage.getItem("pos_menu_cache") || "[]");
     let ingredientsList = [];
@@ -731,10 +760,17 @@
       document.getElementById("fin-date").value = today;
       document.getElementById("fin-month").value = today.slice(0, 7);
       renderEmojiQuickList();
+      renderOversellUI();
       if (menuList.length) { renderPOS(); renderMenuManager(); }
       if (!API_URL) openSettings();
       else loadInitData();
     };
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
 
     function showLoader(show, text = "กำลังโหลด...") {
       document.getElementById("loader-text").innerText = text;
@@ -770,6 +806,7 @@
           if (data.shopSettings) shopSettings = data.shopSettings;
           kitchenOrders.forEach(o => knownKitchenIds.add(o.order_id));
           updateShopStatusBadge();
+          renderOversellUI();
           renderPOS();
           renderMenuManager();
           renderKitchen();
@@ -817,9 +854,105 @@
         clearInterval(kitchenInterval);
         kitchenInterval = null;
       }
+      if (tab === "stock") renderStock();
       if (tab === "bills") fetchBills();
       if (tab === "finance") fetchFinance();
       if (tab === "report") fetchReport();
+    }
+
+    // ======= STOCK OVERSELL CONTROL =======
+    function getRemainingStockAfterCart() {
+      const rem = {};
+      ingredientsList.forEach(i => { rem[i.ing_id] = Number(i.stock_qty) || 0; });
+      cart.forEach(c => {
+        const cQty = Number(c.qty) || 0;
+        recipesList.filter(r => r.menu_id === c.menu_id).forEach(r => {
+          rem[r.ing_id] = (rem[r.ing_id] || 0) - cQty * (Number(r.qty_used) || 0);
+        });
+      });
+      return rem;
+    }
+
+    function getMenuAvailability(menuId) {
+      const menuRecipes = recipesList.filter(r => r.menu_id === menuId && Number(r.qty_used) > 0);
+      if (menuRecipes.length === 0) return { tracked: false, maxExtra: Infinity, shortage: null };
+
+      const remMap = getRemainingStockAfterCart();
+      let minCanMake = Infinity;
+      let shortage = null;
+
+      menuRecipes.forEach(r => {
+        const ing = ingredientsList.find(i => i.ing_id === r.ing_id);
+        const rem = remMap[r.ing_id] !== undefined ? remMap[r.ing_id] : 0;
+        const need = Number(r.qty_used) || 0;
+        const canMake = Math.floor(rem / need);
+        if (canMake < minCanMake) minCanMake = canMake;
+        if (canMake <= 0 && !shortage) {
+          shortage = {
+            name: ing ? ing.name : r.ing_id,
+            rem: Math.max(0, Number(rem.toFixed(2))),
+            need,
+            unit: ing ? ing.unit : ""
+          };
+        }
+      });
+
+      return { tracked: true, maxExtra: Math.max(0, minCanMake), shortage };
+    }
+
+    function renderOversellUI() {
+      const allow = shopSettings.allow_oversell !== false;
+      const btn = document.getElementById("oversell-switch-btn");
+      const knob = document.getElementById("oversell-switch-knob");
+      const badge = document.getElementById("oversell-badge");
+      const desc = document.getElementById("oversell-desc");
+      const card = document.getElementById("oversell-card");
+      const pill = document.getElementById("pos-oversell-pill");
+
+      if (btn && knob) {
+        btn.setAttribute("aria-checked", String(allow));
+        btn.className = `relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${allow ? 'bg-emerald-500' : 'bg-rose-500'}`;
+        knob.className = `pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${allow ? 'translate-x-6' : 'translate-x-0'}`;
+      }
+      if (badge && desc && card) {
+        if (allow) {
+          badge.innerText = "เปิดอยู่ (ขายได้ตลอด)";
+          badge.className = "text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700";
+          desc.innerText = "ขายได้แม้สต๊อกเป็น 0 (ระบบจะตัดคงเหลือต่ำสุดที่ 0)";
+          card.className = "bg-white rounded-2xl p-3.5 mb-3 shadow-sm border border-emerald-200 flex items-center justify-between gap-3 shrink-0";
+        } else {
+          badge.innerText = "ปิดอยู่ (ห้ามขายเกินสต๊อก)";
+          badge.className = "text-[11px] px-2 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-700";
+          desc.innerText = "ระบบจะบล็อกไม่ให้ขายเมนูที่วัตถุดิบไม่พอ (เช็กข้ามเมนูที่ใช้ร่วมกันให้ด้วย)";
+          card.className = "bg-rose-50/40 rounded-2xl p-3.5 mb-3 shadow-sm border border-rose-200 flex items-center justify-between gap-3 shrink-0";
+        }
+      }
+      if (pill) {
+        if (allow) {
+          pill.innerText = "🔓 ขายเกินสต๊อกได้";
+          pill.className = "text-xs px-2.5 py-1.5 rounded-xl font-medium bg-slate-200 text-slate-700 active:scale-95";
+        } else {
+          pill.innerText = "🔒 คุมสต๊อกเข้ม";
+          pill.className = "text-xs px-2.5 py-1.5 rounded-xl font-semibold bg-rose-100 text-rose-700 border border-rose-200 active:scale-95";
+        }
+      }
+    }
+
+    async function toggleAllowOversell() {
+      const nextVal = !(shopSettings.allow_oversell !== false);
+      showLoader(true, "กำลังบันทึกการตั้งค่าสต็อก...");
+      try {
+        const res = await apiPost({ action: "setAllowOversell", allow_oversell: nextVal });
+        if (res.ok) {
+          shopSettings.allow_oversell = res.allow_oversell;
+          renderOversellUI();
+          renderPOS();
+        } else {
+          alert("บันทึกไม่สำเร็จ: " + res.error);
+        }
+      } catch (e) {
+        alert("เชื่อมต่อไม่ได้");
+      } finally { showLoader(false); }
     }
 
     // ======= BILLS (บันทึก & แก้ไขบิลย้อนหลัง) =======
@@ -853,9 +986,9 @@
             <div class="bg-white rounded-2xl p-4 shadow-sm border ${o.status === 'Void' ? 'opacity-65 border-red-100' : 'border-slate-100'} space-y-2">
               <div class="flex flex-wrap justify-between items-center gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-amber-600 text-lg">${o.queue_no}</span>
-                  <span class="font-semibold">${o.customer_name}</span>
-                  <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${sCls}">${sText}</span>
+                  <span class="font-bold text-amber-600 text-lg">${esc(o.queue_no)}</span>
+                  <span class="font-semibold">${esc(o.customer_name)}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${sCls}">${esc(sText)}</span>
                 </div>
                 <div class="text-right">
                   <span class="font-bold text-lg">฿${Number(o.total).toLocaleString()}</span>
@@ -863,11 +996,11 @@
                 </div>
               </div>
               <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">
-                ${(o.items || []).map(i => `${i.menu_name} x${i.qty} (฿${i.price})${i.note ? ` [${i.note}]` : ''}`).join(" • ") || "ไม่มีรายการ"}
+                ${(o.items || []).map(i => `${esc(i.menu_name)} x${i.qty} (฿${i.price})${i.note ? ` [${esc(i.note)}]` : ''}`).join(" • ") || "ไม่มีรายการ"}
               </div>
               <div class="flex justify-end gap-2 pt-1">
-                <button onclick="openBillModal('${o.order_id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">✏️ แก้ไขบิล</button>
-                ${o.status !== 'Void' ? `<button onclick="voidBillFromHistory('${o.order_id}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold">ยกเลิกบิล</button>` : ''}
+                <button onclick="openBillModal('${esc(o.order_id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">✏️ แก้ไขบิล</button>
+                ${o.status !== 'Void' ? `<button onclick="voidBillFromHistory('${esc(o.order_id)}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold">ยกเลิกบิล</button>` : ''}
               </div>
             </div>`;
         }).join("");
@@ -876,7 +1009,7 @@
     function openBillModal(orderId) {
       document.getElementById("bill-menu-select").innerHTML =
         `<option value="">-- เลือกเมนูเพื่อเพิ่มในบิล --</option>` +
-        menuList.map(m => `<option value="${m.menu_id}">${m.name} (฿${m.price})</option>`).join("");
+        menuList.map(m => `<option value="${esc(m.menu_id)}">${esc(m.name)} (฿${m.price})</option>`).join("");
 
       if (orderId) {
         const o = billsList.find(x => x.order_id === orderId);
@@ -929,7 +1062,7 @@
           return `
             <div class="bg-white border rounded-xl p-2 space-y-1.5 text-sm">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold truncate flex-1">${it.name}</span>
+                <span class="font-semibold truncate flex-1">${esc(it.name)}</span>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" onclick="billItems[${idx}].qty=Math.max(1,billItems[${idx}].qty-1);renderBillItems()" class="w-7 h-7 bg-slate-100 rounded-lg font-bold">-</button>
                   <span class="w-6 text-center font-semibold">${it.qty}</span>
@@ -939,7 +1072,7 @@
               </div>
               <div class="flex gap-2">
                 <input type="number" inputmode="decimal" value="${it.price}" onchange="billItems[${idx}].price=Number(this.value)||0;renderBillItems()" class="w-24 border rounded-lg px-2 py-1 text-xs" placeholder="ราคา">
-                <input type="text" value="${it.note || ''}" onchange="billItems[${idx}].note=this.value" class="flex-1 border rounded-lg px-2 py-1 text-xs" placeholder="หมายเหตุ...">
+                <input type="text" value="${esc(it.note || '')}" onchange="billItems[${idx}].note=this.value" class="flex-1 border rounded-lg px-2 py-1 text-xs" placeholder="หมายเหตุ...">
               </div>
             </div>`;
         }).join("");
@@ -1069,14 +1202,14 @@
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${cls}">${label}</span>
-                  <span class="font-semibold truncate">${t.category}</span>
+                  <span class="font-semibold truncate">${esc(t.category)}</span>
                 </div>
-                <div class="text-xs text-slate-400 mt-0.5">${t.dateStr} • ${t.channel === 'Cash' ? '💵 เงินสด' : '🏦 บัญชี/QR'} ${t.note ? `• ${t.note}` : ''}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${esc(t.dateStr)} • ${t.channel === 'Cash' ? '💵 เงินสด' : '🏦 บัญชี/QR'} ${t.note ? `• ${esc(t.note)}` : ''}</div>
               </div>
               <div class="text-right shrink-0 flex items-center gap-1">
                 <span class="font-bold mr-1 ${sign === '+' ? 'text-emerald-600' : 'text-rose-600'}">${sign}฿${t.amount.toLocaleString()}</span>
-                <button onclick="editTx('${t.tx_id}')" class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg">✏️</button>
-                <button onclick="deleteTx('${t.tx_id}')" class="text-xs text-slate-400 hover:text-red-500 px-1.5 py-1">🗑️</button>
+                <button onclick="editTx('${esc(t.tx_id)}')" class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg">✏️</button>
+                <button onclick="deleteTx('${esc(t.tx_id)}')" class="text-xs text-slate-400 hover:text-red-500 px-1.5 py-1">🗑️</button>
               </div>
             </div>`;
         }).join("");
@@ -1093,9 +1226,9 @@
             <div class="border rounded-2xl p-3.5 space-y-2 ${isPaid ? 'bg-slate-50 opacity-75' : 'bg-white'}">
               <div class="flex justify-between items-start gap-2">
                 <div>
-                  <div class="font-bold text-base">${l.lender_name} <span class="text-xs font-normal text-slate-400">(${l.loan_id})</span></div>
-                  <div class="text-xs text-slate-500">วันที่กู้: ${l.loan_date_str} • กู้มา: ฿${l.principal_amount.toLocaleString()} • คืนต้น: ฿${l.paid_principal.toLocaleString()} ${l.paid_interest > 0 ? `(ดอกเบี้ย ฿${l.paid_interest.toLocaleString()})` : ''}</div>
-                  ${l.due_date_str ? `<div class="text-[11px] text-amber-700 mt-0.5">ครบกำหนด: ${l.due_date_str}</div>` : ''}
+                  <div class="font-bold text-base">${esc(l.lender_name)} <span class="text-xs font-normal text-slate-400">(${esc(l.loan_id)})</span></div>
+                  <div class="text-xs text-slate-500">วันที่กู้: ${esc(l.loan_date_str)} • กู้มา: ฿${l.principal_amount.toLocaleString()} • คืนต้น: ฿${l.paid_principal.toLocaleString()} ${l.paid_interest > 0 ? `(ดอกเบี้ย ฿${l.paid_interest.toLocaleString()})` : ''}</div>
+                  ${l.due_date_str ? `<div class="text-[11px] text-amber-700 mt-0.5">ครบกำหนด: ${esc(l.due_date_str)}</div>` : ''}
                 </div>
                 <div class="text-right shrink-0">
                   <div class="text-xs text-slate-400">คงเหลือ</div>
@@ -1108,8 +1241,8 @@
               <div class="flex justify-between items-center pt-1 gap-2">
                 <span class="text-xs font-semibold ${isPaid ? 'text-emerald-600' : 'text-rose-500'}">${isPaid ? '✓ ปิดหนี้แล้ว' : `ชำระแล้ว ${pct}%`}</span>
                 <div class="flex gap-1.5">
-                  <button onclick="openEditLoanModal('${l.loan_id}')" class="bg-slate-100 text-slate-700 font-semibold text-xs px-2.5 py-1.5 rounded-xl">✏️ แก้ไข</button>
-                  ${!isPaid ? `<button onclick="openRepayModal('${l.loan_id}')" class="bg-amber-500 text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-xl">💸 จ่ายหนี้</button>` : ''}
+                  <button onclick="openEditLoanModal('${esc(l.loan_id)}')" class="bg-slate-100 text-slate-700 font-semibold text-xs px-2.5 py-1.5 rounded-xl">✏️ แก้ไข</button>
+                  ${!isPaid ? `<button onclick="openRepayModal('${esc(l.loan_id)}')" class="bg-amber-500 text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-xl">💸 จ่ายหนี้</button>` : ''}
                 </div>
               </div>
             </div>`;
@@ -1146,9 +1279,9 @@
 
     function renderTxCatDropdown(type, selectedCat = "") {
       const list = finCategories.filter(c => c.type === type);
-      let opts = list.length ? list.map(c => `<option value="${c.name}">${c.name}</option>`).join("") : `<option value="อื่นๆ">อื่นๆ</option>`;
+      let opts = list.length ? list.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("") : `<option value="อื่นๆ">อื่นๆ</option>`;
       if (selectedCat && !list.some(c => c.name === selectedCat)) {
-        opts = `<option value="${selectedCat}">${selectedCat}</option>` + opts;
+        opts = `<option value="${esc(selectedCat)}">${esc(selectedCat)}</option>` + opts;
       }
       document.getElementById("tx-cat").innerHTML = opts;
       if (selectedCat) document.getElementById("tx-cat").value = selectedCat;
@@ -1267,8 +1400,8 @@
       if (editRepayTx) {
         const loan = finLoans.find(l => l.loan_id === editRepayTx.ref_loan_id);
         sel.innerHTML = loan
-          ? `<option value="${loan.loan_id}">${loan.lender_name} (กู้ ฿${loan.principal_amount.toLocaleString()})</option>`
-          : `<option value="${editRepayTx.ref_loan_id}">${editRepayTx.category}</option>`;
+          ? `<option value="${esc(loan.loan_id)}">${esc(loan.lender_name)} (กู้ ฿${loan.principal_amount.toLocaleString()})</option>`
+          : `<option value="${esc(editRepayTx.ref_loan_id)}">${esc(editRepayTx.category)}</option>`;
         sel.disabled = true;
         document.getElementById("modal-repay-title").innerText = "แก้ไขการชำระหนี้ย้อนหลัง";
         document.getElementById("repay-tx-id").value = editRepayTx.tx_id;
@@ -1282,7 +1415,7 @@
         if (activeLoans.length === 0) return alert("ตอนนี้ยังไม่มีหนี้ค้างชำระครับ 👍");
         sel.disabled = false;
         sel.innerHTML = activeLoans.map(l =>
-          `<option value="${l.loan_id}">${l.lender_name} (คงเหลือ ฿${l.remaining.toLocaleString()})</option>`
+          `<option value="${esc(l.loan_id)}">${esc(l.lender_name)} (คงเหลือ ฿${l.remaining.toLocaleString()})</option>`
         ).join("");
         if (preselectLoanId) sel.value = preselectLoanId;
         document.getElementById("modal-repay-title").innerText = "บันทึกการชำระหนี้";
@@ -1341,9 +1474,9 @@
             <span class="text-[11px] px-2 py-0.5 rounded-full ${c.type === 'Income' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
               ${c.type === 'Income' ? 'รายรับ' : 'รายจ่าย'}
             </span>
-            <span class="font-medium ml-1">${c.name}</span>
+            <span class="font-medium ml-1">${esc(c.name)}</span>
           </div>
-          <button onclick="deleteCategory('${c.cat_id}')" class="text-xs text-red-500 px-2 py-1">ลบ</button>
+          <button onclick="deleteCategory('${esc(c.cat_id)}')" class="text-xs text-red-500 px-2 py-1">ลบ</button>
         </div>
       `).join("");
     }
@@ -1379,40 +1512,63 @@
         const idMatch = val.match(/\/d\/([^/=]+)|id=([^&]+)/);
         const driveId = idMatch ? (idMatch[1] || idMatch[2]) : "";
         const fallback = driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w400` : "";
-        return `<img src="${val}" loading="lazy" onerror="if(this.dataset.fb && !this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fb;}else{this.style.display='none';}" data-fb="${fallback}" class="${sizeClass} object-cover rounded-xl bg-slate-100">`;
+        return `<img src="${esc(val)}" loading="lazy" onerror="if(this.dataset.fb && !this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fb;}else{this.style.display='none';}" data-fb="${esc(fallback)}" class="${sizeClass} object-cover rounded-xl bg-slate-100">`;
       }
-      if (val) return `<div class="${sizeClass} rounded-xl bg-amber-50/60 flex items-center justify-center">${val}</div>`;
+      if (val) return `<div class="${sizeClass} rounded-xl bg-amber-50/60 flex items-center justify-center">${esc(val)}</div>`;
       return "";
     }
 
     function renderPOS() {
+      renderOversellUI();
       const activeMenus = menuList.filter(m => m.status === "Active");
       const cats = ["ทั้งหมด", ...new Set(activeMenus.map(m => m.category))];
       document.getElementById("category-pills").innerHTML = cats.map(c => `
-        <button onclick="activeCategory='${c}';renderPOS()" class="px-3.5 py-1.5 rounded-full text-sm font-medium shrink-0 ${activeCategory === c ? 'bg-slate-900 text-white' : 'bg-white text-slate-600'}">${c}</button>
+        <button onclick="activeCategory=${JSON.stringify(c).replace(/"/g, '&quot;')};renderPOS()" class="px-3.5 py-1.5 rounded-full text-sm font-medium shrink-0 ${activeCategory === c ? 'bg-slate-900 text-white' : 'bg-white text-slate-600'}">${esc(c)}</button>
       `).join("");
 
+      const grid = document.getElementById("menu-grid");
+      const prevScroll = grid.scrollTop;
+      const allowOversell = shopSettings.allow_oversell !== false;
       const filtered = activeCategory === "ทั้งหมด" ? activeMenus : activeMenus.filter(m => m.category === activeCategory);
-      document.getElementById("menu-grid").innerHTML = filtered.map(m => {
+
+      grid.innerHTML = filtered.map(m => {
         const mediaHtml = renderMenuMedia(m.image, "h-24 sm:h-28 w-full text-4xl mb-2");
+        const avail = getMenuAvailability(m.menu_id);
+        const isOut = !allowOversell && avail.tracked && avail.maxExtra <= 0;
+
+        let stockTag = "";
+        if (avail.tracked) {
+          if (avail.maxExtra <= 0) {
+            stockTag = allowOversell
+              ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">สต๊อก 0</span>`
+              : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-600 font-semibold">วัตถุดิบหมด</span>`;
+          } else if (avail.maxExtra <= 5) {
+            stockTag = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">เหลือ ${avail.maxExtra}</span>`;
+          }
+        }
+
         return `
-          <button onclick="addToCart('${m.menu_id}')" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-left flex flex-col justify-between active:scale-95 transition">
+          <button onclick="addToCart('${esc(m.menu_id)}')" class="bg-white p-3 rounded-2xl shadow-sm border ${isOut ? 'border-red-200 opacity-55' : 'border-slate-100 active:scale-95'} text-left flex flex-col justify-between transition">
             <div class="w-full">
               ${mediaHtml}
-              <span class="text-[11px] text-slate-400">${m.category}</span>
-              <div class="font-semibold text-base leading-snug mt-0.5">${m.name}</div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] text-slate-400 truncate">${esc(m.category)}</span>
+                ${stockTag}
+              </div>
+              <div class="font-semibold text-base leading-snug mt-0.5">${esc(m.name)}</div>
             </div>
             <div class="text-amber-600 font-bold text-lg mt-2">฿${m.price}</div>
           </button>`;
       }).join("");
 
+      grid.scrollTop = prevScroll;
       document.getElementById("held-count").innerText = heldOrders.length;
       renderCart();
     }
 
     function renderMenuManager() {
       const cats = [...new Set(menuList.map(m => m.category).filter(Boolean))];
-      document.getElementById("cat-suggestions").innerHTML = cats.map(c => `<option value="${c}">`).join("");
+      document.getElementById("cat-suggestions").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
 
       document.getElementById("menu-manager-list").innerHTML = menuList.map(m => {
         const isActive = m.status === "Active";
@@ -1422,11 +1578,11 @@
           <div class="bg-white p-3 rounded-2xl shadow-sm border ${isActive ? 'border-slate-100' : 'border-red-100 opacity-75'} flex items-center gap-3">
             ${media}
             <div class="flex-1 min-w-0">
-              <div class="font-bold truncate">${m.name}</div>
-              <div class="text-xs text-slate-500">${m.category} • <strong class="text-amber-600">฿${m.price}</strong> • <span class="${recCount ? 'text-sky-600' : 'text-slate-400'}">${recCount ? `สูตร ${recCount} อย่าง` : 'ไม่ตัดสต๊อก'}</span></div>
+              <div class="font-bold truncate">${esc(m.name)}</div>
+              <div class="text-xs text-slate-500">${esc(m.category)} • <strong class="text-amber-600">฿${m.price}</strong> • <span class="${recCount ? 'text-sky-600' : 'text-slate-400'}">${recCount ? `สูตร ${recCount} อย่าง` : 'ไม่ตัดสต๊อก'}</span></div>
               <div class="flex gap-1.5 mt-2">
-                <button onclick="openMenuModal('${m.menu_id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium">แก้ไข / สูตร</button>
-                <button onclick="toggleMenuStatus('${m.menu_id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}">
+                <button onclick="openMenuModal('${esc(m.menu_id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium">แก้ไข / สูตร</button>
+                <button onclick="toggleMenuStatus('${esc(m.menu_id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}">
                   ${isActive ? 'เปิดขายอยู่' : 'ปิดขาย'}
                 </button>
               </div>
@@ -1462,8 +1618,8 @@
         return;
       }
       const val = document.getElementById("m-image-val").value.trim();
-      if (val.startsWith("http")) box.innerHTML = `<img src="${val}" class="w-full h-full object-cover">`;
-      else box.innerHTML = val || "🍽️";
+      if (val.startsWith("http")) box.innerHTML = `<img src="${esc(val)}" class="w-full h-full object-cover">`;
+      else box.innerText = val || "🍽️";
     }
 
     function handleMenuImageSelect(event) {
@@ -1494,7 +1650,7 @@
       sel.innerHTML = ingredientsList.length === 0
         ? `<option value="">-- ยังไม่มีวัตถุดิบ กด + สร้างใหม่ --</option>`
         : `<option value="">-- เลือกวัตถุดิบที่ใช้ --</option>` +
-          ingredientsList.map(i => `<option value="${i.ing_id}">${i.name} (${i.unit})</option>`).join("");
+          ingredientsList.map(i => `<option value="${esc(i.ing_id)}">${esc(i.name)} (${esc(i.unit)})</option>`).join("");
     }
 
     function renderMenuRecipes() {
@@ -1507,9 +1663,9 @@
         const ing = ingredientsList.find(i => i.ing_id === r.ing_id) || { name: r.ing_id, unit: "" };
         return `
           <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border text-sm">
-            <span class="flex-1 font-medium truncate">${ing.name}</span>
+            <span class="flex-1 font-medium truncate">${esc(ing.name)}</span>
             <input type="number" step="any" inputmode="decimal" value="${r.qty_used}" onchange="currentMenuRecipes[${idx}].qty_used=Number(this.value)||0" class="w-20 border rounded-lg px-2 py-1 text-right text-base">
-            <span class="text-xs text-slate-500 w-10 truncate">${ing.unit}</span>
+            <span class="text-xs text-slate-500 w-10 truncate">${esc(ing.unit)}</span>
             <button type="button" onclick="currentMenuRecipes.splice(${idx},1);renderMenuRecipes()" class="text-red-500 font-bold px-1.5">&times;</button>
           </div>`;
       }).join("");
@@ -1642,6 +1798,7 @@
         if (res.ok) {
           ingredientsList = res.ingredients;
           renderStock();
+          renderPOS();
           renderRecipeIngDropdown();
           if (addIngToCurrentMenu && !currentMenuRecipes.some(r => r.ing_id === res.ing_id)) {
             currentMenuRecipes.push({ ing_id: res.ing_id, qty_used: 1 });
@@ -1654,10 +1811,20 @@
     function addToCart(menuId) {
       const menu = menuList.find(m => m.menu_id === menuId);
       if (!menu) return;
+
+      if (shopSettings.allow_oversell === false) {
+        const avail = getMenuAvailability(menuId);
+        if (avail.tracked && avail.maxExtra <= 0) {
+          const s = avail.shortage;
+          alert(`ไม่สามารถเพิ่ม "${menu.name}" ได้ (ปิดการขายเกินสต๊อก)\nวัตถุดิบไม่พอ: ${s.name}\n(เหลือพอใช้ ${s.rem} ${s.unit}, ต้องใช้ ${s.need} ${s.unit})`);
+          return;
+        }
+      }
+
       const existing = cart.find(c => c.menu_id === menuId && !c.note);
       if (existing) existing.qty++;
       else cart.push({ menu_id: menu.menu_id, name: menu.name, price: Number(menu.price), qty: 1, note: "" });
-      renderCart();
+      renderPOS();
     }
 
     function editNote(idx) {
@@ -1666,15 +1833,24 @@
     }
 
     function updateQty(idx, delta) {
+      if (delta > 0 && shopSettings.allow_oversell === false) {
+        const item = cart[idx];
+        const avail = getMenuAvailability(item.menu_id);
+        if (avail.tracked && avail.maxExtra <= 0) {
+          const s = avail.shortage;
+          alert(`เพิ่ม "${item.name}" ไม่ได้อีกแล้ว\nวัตถุดิบไม่พอ: ${s.name} (เหลือพอใช้ ${s.rem} ${s.unit})`);
+          return;
+        }
+      }
       cart[idx].qty += delta;
       if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      renderCart();
+      renderPOS();
     }
 
     function clearCart() {
       cart = [];
       document.getElementById("customer-name").value = "";
-      renderCart();
+      renderPOS();
     }
 
     function renderCart() {
@@ -1690,8 +1866,8 @@
         return `
           <div class="bg-slate-50 p-2.5 rounded-xl flex items-center justify-between gap-2">
             <div class="flex-1 min-w-0" onclick="editNote(${idx})">
-              <div class="font-medium truncate">${c.name}</div>
-              <div class="text-xs text-slate-500">฿${c.price} ${c.note ? `<span class="text-amber-600">• ${c.note}</span>` : '• แตะเพื่อโน้ต'}</div>
+              <div class="font-medium truncate">${esc(c.name)}</div>
+              <div class="text-xs text-slate-500">฿${c.price} ${c.note ? `<span class="text-amber-600">• ${esc(c.note)}</span>` : '• แตะเพื่อโน้ต'}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="updateQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border font-bold">-</button>
@@ -1704,10 +1880,25 @@
     }
 
     async function submitOrder(status, paymentMethod) {
+      if (isSubmittingOrder) return;
       if (cart.length === 0) return alert("กรุณาเลือกเมนูก่อนครับ");
+
+      if (shopSettings.allow_oversell === false) {
+        const remMap = getRemainingStockAfterCart();
+        const lacks = Object.entries(remMap).filter(([, v]) => v < 0);
+        if (lacks.length > 0) {
+          const names = lacks.map(([id]) => {
+            const ing = ingredientsList.find(i => i.ing_id === id);
+            return ing ? ing.name : id;
+          });
+          return alert("สต็อกวัตถุดิบไม่พอสำหรับบิลนี้:\n• " + names.join("\n• "));
+        }
+      }
+
       const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const customerName = document.getElementById("customer-name").value.trim() || "ลูกค้าหน้าร้าน";
 
+      isSubmittingOrder = true;
       showLoader(true, "กำลังส่งออเดอร์ & ตัดสต๊อก...");
       try {
         const res = await apiPost({
@@ -1718,10 +1909,16 @@
           clearCart();
           alert(`บันทึกสำเร็จ! คิวที่ ${res.queue_no}`);
           await loadInitData();
-        } else alert("ผิดพลาด: " + res.error);
+        } else {
+          alert("ผิดพลาด: " + res.error);
+          if (res.code === "OUT_OF_STOCK") await loadInitData();
+        }
       } catch (e) {
         alert("ส่งข้อมูลล้มเหลว");
-      } finally { showLoader(false); }
+      } finally {
+        isSubmittingOrder = false;
+        showLoader(false);
+      }
     }
 
     function openHeldModal() {
@@ -1731,14 +1928,14 @@
         : heldOrders.map(o => `
           <div class="border rounded-xl p-3 space-y-2">
             <div class="flex justify-between font-bold">
-              <span>${o.queue_no} • ${o.customer_name}</span>
+              <span>${esc(o.queue_no)} • ${esc(o.customer_name)}</span>
               <span class="text-amber-600">฿${o.total}</span>
             </div>
-            <div class="text-xs text-slate-500">${o.items.map(i => `${i.menu_name} x${i.qty}`).join(", ")}</div>
+            <div class="text-xs text-slate-500">${o.items.map(i => `${esc(i.menu_name)} x${i.qty}`).join(", ")}</div>
             <div class="flex gap-2 pt-1">
-              <button onclick="payHeld('${o.order_id}', 'Cash')" class="flex-1 bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-semibold">รับเงินสด</button>
-              <button onclick="payHeldQR('${o.order_id}', ${o.total})" class="flex-1 bg-sky-600 text-white py-1.5 rounded-lg text-xs font-semibold">รับ QR</button>
-              <button onclick="voidHeld('${o.order_id}')" class="px-3 bg-red-100 text-red-600 py-1.5 rounded-lg text-xs">ยกเลิก</button>
+              <button onclick="payHeld('${esc(o.order_id)}', 'Cash')" class="flex-1 bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-semibold">รับเงินสด</button>
+              <button onclick="payHeldQR('${esc(o.order_id)}', ${o.total})" class="flex-1 bg-sky-600 text-white py-1.5 rounded-lg text-xs font-semibold">รับ QR</button>
+              <button onclick="voidHeld('${esc(o.order_id)}')" class="px-3 bg-red-100 text-red-600 py-1.5 rounded-lg text-xs">ยกเลิก</button>
             </div>
           </div>`).join("");
       document.getElementById("modal-held").classList.remove("hidden");
@@ -1856,21 +2053,21 @@
           <div class="bg-white rounded-2xl shadow border-t-4 border-amber-500 p-4 flex flex-col justify-between">
             <div>
               <div class="flex justify-between items-center border-b pb-2 mb-2">
-                <span class="text-xl font-bold text-amber-600">${o.queue_no}</span>
+                <span class="text-xl font-bold text-amber-600">${esc(o.queue_no)}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full ${o.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}">
                   ${o.status === 'Paid' ? 'จ่ายแล้ว' : 'พักบิล'}
                 </span>
               </div>
-              <div class="text-sm font-medium text-slate-600 mb-2">ลูกค้า: ${o.customer_name}</div>
+              <div class="text-sm font-medium text-slate-600 mb-2">ลูกค้า: ${esc(o.customer_name)}</div>
               <ul class="space-y-1.5 mb-4">
                 ${o.items.map(it => `
                   <li class="text-base font-semibold">
-                    ${it.qty}x ${it.menu_name}
-                    ${it.note ? `<div class="text-xs text-red-600 font-normal ml-4">↳ ${it.note}</div>` : ""}
+                    ${it.qty}x ${esc(it.menu_name)}
+                    ${it.note ? `<div class="text-xs text-red-600 font-normal ml-4">↳ ${esc(it.note)}</div>` : ""}
                   </li>`).join("")}
               </ul>
             </div>
-            <button onclick="doneKitchen('${o.order_id}')" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl active:scale-95">✓ ทำเสร็จแล้ว</button>
+            <button onclick="doneKitchen('${esc(o.order_id)}')" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl active:scale-95">✓ ทำเสร็จแล้ว</button>
           </div>`).join("");
     }
 
@@ -1882,27 +2079,30 @@
     }
 
     function renderStock() {
+      renderOversellUI();
       document.getElementById("stock-list").innerHTML = ingredientsList.map(i => {
         const isLow = Number(i.stock_qty) <= Number(i.min_alert);
         return `
           <div class="p-3.5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="font-semibold flex items-center gap-2">
-                ${i.name}
+                ${esc(i.name)}
                 ${isLow ? '<span class="text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
               </div>
-              <div class="text-xs text-slate-500">คงเหลือ: <strong class="text-sm ${isLow ? 'text-red-600' : 'text-slate-800'}">${i.stock_qty}</strong> ${i.unit} (เตือนที่ ${i.min_alert})</div>
+              <div class="text-xs text-slate-500">คงเหลือ: <strong class="text-sm ${isLow ? 'text-red-600' : 'text-slate-800'}">${i.stock_qty}</strong> ${esc(i.unit)} (เตือนที่ ${i.min_alert})</div>
             </div>
             <div class="flex gap-1.5">
-              <button onclick="adjustStockPrompt('${i.ing_id}', '${i.name}', 1)" class="bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-xl text-xs font-semibold">+ เติม</button>
-              <button onclick="adjustStockPrompt('${i.ing_id}', '${i.name}', -1)" class="bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-xs font-semibold">- เสีย</button>
-              <button onclick="openIngredientModal('${i.ing_id}', false)" class="bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-xl text-xs font-medium">แก้ไข</button>
+              <button onclick="adjustStockPrompt('${esc(i.ing_id)}', 1)" class="bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-xl text-xs font-semibold">+ เติม</button>
+              <button onclick="adjustStockPrompt('${esc(i.ing_id)}', -1)" class="bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-xs font-semibold">- เสีย</button>
+              <button onclick="openIngredientModal('${esc(i.ing_id)}', false)" class="bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-xl text-xs font-medium">แก้ไข</button>
             </div>
           </div>`;
       }).join("");
     }
 
-    async function adjustStockPrompt(ingId, name, sign) {
+    async function adjustStockPrompt(ingId, sign) {
+      const ing = ingredientsList.find(i => i.ing_id === ingId);
+      const name = ing ? ing.name : ingId;
       const val = prompt(`${sign > 0 ? 'เติมสต๊อก' : 'ตัดของเสีย'}: ${name} (ใส่จำนวน):`);
       if (!val || isNaN(val) || Number(val) <= 0) return;
       showLoader(true, "กำลังอัปเดตสต๊อก...");
@@ -1929,7 +2129,7 @@
       try {
         const r = await apiGet({ action: "getReport", period: reportPeriod, date: dateVal });
         if (r.ok) {
-          if (r.shopSettings) { shopSettings = r.shopSettings; updateShopStatusBadge(); }
+          if (r.shopSettings) { shopSettings = r.shopSettings; updateShopStatusBadge(); renderOversellUI(); }
           document.getElementById("rep-period-label").innerText = `ช่วงรายงาน: ${r.periodLabel}`;
           document.getElementById("rep-total").innerText = `฿${r.totalSales.toLocaleString()}`;
           document.getElementById("rep-avg").innerText = r.period !== "daily" && r.avgDailySales ? `เฉลี่ย ฿${r.avgDailySales.toLocaleString()}/วันขาย` : "";
@@ -1978,16 +2178,16 @@
                 <div class="flex flex-col items-center justify-end h-full ${r.period === 'monthly' ? 'min-w-[28px]' : 'min-w-[44px] flex-1'}">
                   <div class="text-[10px] text-slate-500 mb-1">${d.total > 0 ? d.total : (!d.isOpenDay ? 'ปิด' : '-')}</div>
                   <div class="w-full max-w-[26px] rounded-t-lg ${barColor}" style="height:${d.total > 0 ? pct : 4}%"></div>
-                  <div class="text-[10px] text-slate-600 mt-1.5 whitespace-nowrap">${d.label}</div>
+                  <div class="text-[10px] text-slate-600 mt-1.5 whitespace-nowrap">${esc(d.label)}</div>
                 </div>`;
             }).join("");
           } else dailyCard.classList.add("hidden");
 
           document.getElementById("rep-top").innerHTML = r.topItems.length
-            ? r.topItems.map(it => `<div class="flex justify-between border-b pb-1"><span>${it.name} (${it.qty})</span><span class="font-semibold">฿${it.total.toLocaleString()}</span></div>`).join("")
+            ? r.topItems.map(it => `<div class="flex justify-between border-b pb-1"><span>${esc(it.name)} (${it.qty})</span><span class="font-semibold">฿${it.total.toLocaleString()}</span></div>`).join("")
             : `<div class="text-slate-400">ยังไม่มีรายการขาย</div>`;
           document.getElementById("rep-lowstock").innerHTML = r.lowStock.length
-            ? r.lowStock.map(i => `<div class="flex justify-between text-red-600"><span>${i.name}</span><span>เหลือ ${i.stock_qty} ${i.unit}</span></div>`).join("")
+            ? r.lowStock.map(i => `<div class="flex justify-between text-red-600"><span>${esc(i.name)}</span><span>เหลือ ${i.stock_qty} ${esc(i.unit)}</span></div>`).join("")
             : `<div class="text-emerald-600">สต๊อกทุกรายการยังเพียงพอ 👍</div>`;
         }
       } finally { showLoader(false); }
@@ -2020,6 +2220,7 @@
       selectedOpenDays = new Set(shopSettings.open_days);
       document.getElementById("set-open-time").value = shopSettings.open_time || "08:00";
       document.getElementById("set-close-time").value = shopSettings.close_time || "18:00";
+      document.getElementById("set-allow-oversell").checked = (shopSettings.allow_oversell !== false);
       renderDayPicker();
       document.getElementById("modal-settings").classList.remove("hidden");
     }
@@ -2033,13 +2234,14 @@
       const newDays = Array.from(selectedOpenDays);
       const openTime = document.getElementById("set-open-time").value || "08:00";
       const closeTime = document.getElementById("set-close-time").value || "18:00";
-      shopSettings = { open_days: newDays, open_time: openTime, close_time: closeTime };
+      const allowOversell = document.getElementById("set-allow-oversell").checked;
+      shopSettings = { open_days: newDays, open_time: openTime, close_time: closeTime, allow_oversell: allowOversell };
 
       closeModal("modal-settings");
       if (API_URL) {
         showLoader(true, "กำลังบันทึกการตั้งค่าร้าน...");
         try {
-          await apiPost({ action: "saveShopSettings", open_days: newDays, open_time: openTime, close_time: closeTime });
+          await apiPost({ action: "saveShopSettings", open_days: newDays, open_time: openTime, close_time: closeTime, allow_oversell: allowOversell });
         } catch (e) {}
         showLoader(false);
         loadInitData();
