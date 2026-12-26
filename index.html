@@ -36,7 +36,7 @@
     </div>
   </div>
 
-  <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
     <!-- LEFT SIDEBAR -->
     <aside id="left-sidebar" class="hidden md:flex flex-col justify-between bg-white border-r border-slate-200 w-16 transition-all duration-200 shrink-0 py-2 select-none z-10">
       <div class="space-y-1 px-2">
@@ -86,8 +86,8 @@
     </aside>
 
     <!-- TAB 1: POS -->
-    <main id="tab-pos" class="flex-1 flex flex-col md:flex-row overflow-hidden">
-      <section class="flex-1 flex flex-col overflow-hidden relative">
+    <main id="tab-pos" class="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+      <section class="flex-1 flex flex-col overflow-hidden relative min-h-0">
         <div onclick="switchTab('bills')" class="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between cursor-pointer hover:bg-slate-50/80 shrink-0">
           <span class="text-sm sm:text-base font-medium text-slate-700">ยอดวันนี้</span>
           <div class="flex items-baseline gap-1.5">
@@ -151,7 +151,7 @@
     </main>
 
     <!-- TAB 2: BILLS -->
-    <main id="tab-bills" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-5xl w-full mx-auto">
+    <main id="tab-bills" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-5xl w-full mx-auto min-h-0">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div><h2 class="text-xl font-bold">ประวัติบิล & บันทึกย้อนหลัง</h2><p class="text-xs text-slate-500">เพิ่มบิลย้อนหลัง หรือแก้ไขรายการ/เวลา/ช่องทางจ่ายในบิลเดิม</p></div>
         <div class="flex items-center gap-2">
@@ -163,7 +163,7 @@
     </main>
 
     <!-- TAB 3: KITCHEN -->
-    <main id="tab-kitchen" class="hidden flex-1 flex-col overflow-hidden p-4">
+    <main id="tab-kitchen" class="hidden flex-1 flex-col overflow-hidden p-4 min-h-0">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div><h2 class="text-xl font-bold">หน้าจอห้องครัว (KDS)</h2><p class="text-xs text-slate-500">อัปเดตอัตโนมัติทุก 7 วินาที &bull; ออเดอร์ใหม่จะมีเสียงเตือน</p></div>
         <div class="flex gap-2">
@@ -175,7 +175,7 @@
     </main>
 
     <!-- TAB 4: MENU MANAGER -->
-    <main id="tab-menu" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-5xl w-full mx-auto">
+    <main id="tab-menu" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-5xl w-full mx-auto min-h-0">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div><h2 class="text-xl font-bold">จัดการเมนู & สูตรตัดสต๊อก</h2><p class="text-xs text-slate-500">เพิ่มเมนู ใส่เวกเตอร์วัตถุดิบ/Emoji/รูปภาพ และผูกสูตรตัดสต๊อกได้</p></div>
         <button onclick="openMenuModal(null)" class="bg-[#0E7490] text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm active:scale-95">+ เพิ่มเมนูใหม่</button>
@@ -184,7 +184,7 @@
     </main>
 
     <!-- TAB 5: STOCK -->
-    <main id="tab-stock" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-4xl w-full mx-auto">
+    <main id="tab-stock" class="hidden flex-1 flex-col overflow-hidden p-4 max-w-4xl w-full mx-auto min-h-0">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div><h2 class="text-xl font-bold">คลังวัตถุดิบ</h2><p class="text-xs text-slate-500">สร้างวัตถุดิบไว้ก้อนเดียว แล้วนำไปผูกใช้ร่วมกันในหลายเมนูได้</p></div>
         <div class="flex gap-2">
@@ -205,7 +205,7 @@
     </main>
 
     <!-- TAB 6: FINANCE -->
-    <main id="tab-finance" class="hidden flex-1 flex-col overflow-y-auto p-4 max-w-5xl w-full mx-auto space-y-4">
+    <main id="tab-finance" class="hidden flex-1 min-h-0 overflow-y-auto p-4 pb-10 max-w-5xl w-full mx-auto space-y-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <button onclick="openTxModal('Income')" class="bg-emerald-600 text-white font-semibold py-3 px-3 rounded-2xl shadow-sm active:scale-95 text-sm">+ บันทึกรายรับ</button>
         <button onclick="openTxModal('Expense')" class="bg-rose-600 text-white font-semibold py-3 px-3 rounded-2xl shadow-sm active:scale-95 text-sm">- บันทึกรายจ่าย</button>
@@ -315,7 +315,7 @@
     </main>
 
     <!-- TAB 7: REPORT -->
-    <main id="tab-report" class="hidden flex-1 flex-col overflow-y-auto p-4 max-w-5xl w-full mx-auto space-y-4">
+    <main id="tab-report" class="hidden flex-1 min-h-0 overflow-y-auto p-4 pb-10 max-w-5xl w-full mx-auto space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl shadow-sm">
         <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl text-sm font-medium">
           <button onclick="setReportPeriod('daily')" id="rep-btn-daily" class="px-3 py-1.5 rounded-lg bg-[#0E7490] text-white">รายวัน</button>
@@ -629,7 +629,7 @@
     let cart = [];
     let cartCustomerName = "";
     let discountConfig = { mode: "baht", value: 0 };
-    let activeCategory = "ทั้งหมด";
+    let activeCategory = "";
     let reportPeriod = "daily";
     let soundEnabled = false;
     let audioCtx = null;
@@ -839,8 +839,11 @@
 
     function switchTab(tab) {
       ["pos", "bills", "kitchen", "menu", "stock", "finance", "report"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`tab-${t}`).classList.toggle("flex", t === tab);
+        const el = document.getElementById(`tab-${t}`);
+        const isScrollPage = (t === "finance" || t === "report");
+        el.classList.toggle("hidden", t !== tab);
+        el.classList.toggle(isScrollPage ? "block" : "flex", t === tab);
+
         const sBtn = document.getElementById(`nav-${t}`);
         if (sBtn) sBtn.className = t === tab ? "side-btn w-full h-11 rounded-xl flex items-center gap-3 px-3 bg-cyan-50 text-[#0E7490] font-semibold relative" : "side-btn w-full h-11 rounded-xl flex items-center gap-3 px-3 text-slate-500 hover:bg-slate-100 relative";
         const mBtn = document.getElementById(`mnav-${t}`);
@@ -964,7 +967,8 @@
       const catCounts = {};
       activeMenus.forEach(m => { const c = m.category || "ทั่วไป"; catCounts[c] = (catCounts[c] || 0) + 1; });
       const allCats = [...new Set([...Object.keys(catCounts), ...customCategories])];
-      const pillList = [{ name: "ทั้งหมด", count: activeMenus.length }, ...allCats.map(c => ({ name: c, count: catCounts[c] || 0 }))];
+      if (!allCats.includes(activeCategory)) activeCategory = allCats[0] || "";
+      const pillList = allCats.map(c => ({ name: c, count: catCounts[c] || 0 }));
       document.getElementById("category-pills").innerHTML = pillList.map(c => {
         const isActive = activeCategory === c.name;
         return `<button onclick="activeCategory=${JSON.stringify(c.name).replace(/"/g, '&quot;')};renderCategoryPills();renderMenuGrid()" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm shrink-0 flex items-center gap-2 transition ${isActive ? 'bg-cyan-50 border border-cyan-300 text-[#0E7490] font-semibold shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm'}"><span>${esc(c.name)}</span><span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${isActive ? 'bg-[#0E7490] text-white' : 'bg-cyan-50 text-[#0E7490]'}">${c.count}</span></button>`;
@@ -995,7 +999,7 @@
       const activeMenus = menuList.filter(m => m.status === "Active");
       const q = (document.getElementById("pos-search").value || "").trim().toLowerCase();
       const sortMode = document.getElementById("pos-sort").value;
-      let filtered = activeCategory === "ทั้งหมด" ? [...activeMenus] : activeMenus.filter(m => m.category === activeCategory);
+      let filtered = activeCategory ? activeMenus.filter(m => (m.category || "ทั่วไป") === activeCategory) : [];
       if (q) filtered = filtered.filter(m => String(m.name).toLowerCase().includes(q));
 
       if (sortMode === "bestseller") {
@@ -1708,7 +1712,7 @@
         currentMenuRecipes = recipesList.filter(r => r.menu_id === menuId).map(r => ({ ing_id: r.ing_id, qty_used: Number(r.qty_used) || 1 }));
       } else {
         document.getElementById("modal-menu-title").innerText = "เพิ่มเมนูใหม่";
-        document.getElementById("m-id").value = ""; document.getElementById("m-name").value = ""; document.getElementById("m-cat").value = activeCategory !== "ทั้งหมด" ? activeCategory : "ข้าว";
+        document.getElementById("m-id").value = ""; document.getElementById("m-name").value = ""; document.getElementById("m-cat").value = activeCategory || "ข้าว";
         document.getElementById("m-price").value = ""; document.getElementById("m-status").value = "Active"; document.getElementById("m-image-val").value = "";
         currentMenuRecipes = [];
       }
